@@ -2268,3 +2268,10 @@
 [2026-11-29 01:34:17] spend > 0 행: 157개
 [2026-11-29 01:34:17] [백필 모드] state 파일 갱신 생략
 [2026-11-29 01:34:17] 완료: 157행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-11-29_2026-11-29.csv
+[2026-11-29 02:07:44] [백필 모드] 수집 범위: 2026-11-29 ~ 2026-11-29
+[2026-11-29 02:07:44] 수집 범위: 2026-11-29 ~ 2026-11-29 (1일)
+[2026-11-29 02:07:48]    네트워크 오류: HTTPSConnectionPool(host='business-api.tiktok.com', port=443): Max retries exceeded with url: /open_api/v1.3/report/integrated/get/?advertiser_id=7495670649415843856&report_type=BASIC&dimensions=%5B%22ad_id%22%2C+%22stat_time_day%22%5D&metrics=%5B%22campaign_name%22%2C+%22adgroup_name%22%2C+%22ad_name%22%2C+%22spend%22%2C+%22impressions%22%2C+%22clicks%22%2C+%22conversion%22%2C+%22result%22%5D&data_level=AUCTION_AD&start_date=2026-11-29&end_date=2026-11-29&page=4&page_size=100 (Caused by SSLError(SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1018)'))) -> 재시도
+[2026-11-29 02:08:03]   2026-11-29: 전체 870행 -> 빙과 183행
+[2026-11-29 02:08:03] spend > 0 행: 159개
+[2026-11-29 02:08:03] [백필 모드] state 파일 갱신 생략
+[2026-11-29 02:08:03] 완료: 159행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-11-29_2026-11-29.csv
