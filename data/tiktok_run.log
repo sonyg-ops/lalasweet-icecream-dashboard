@@ -2335,3 +2335,9 @@
 [2026-11-29 08:26:30] spend > 0 행: 171개
 [2026-11-29 08:26:30] [백필 모드] state 파일 갱신 생략
 [2026-11-29 08:26:30] 완료: 171행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-11-29_2026-11-29.csv
+[2026-11-29 09:14:07] [백필 모드] 수집 범위: 2026-11-29 ~ 2026-11-29
+[2026-11-29 09:14:07] 수집 범위: 2026-11-29 ~ 2026-11-29 (1일)
+[2026-11-29 09:14:19]   2026-11-29: 전체 969행 -> 빙과 192행
+[2026-11-29 09:14:19] spend > 0 행: 171개
+[2026-11-29 09:14:19] [백필 모드] state 파일 갱신 생략
+[2026-11-29 09:14:19] 완료: 171행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-11-29_2026-11-29.csv
