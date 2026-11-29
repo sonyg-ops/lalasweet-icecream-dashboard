@@ -2310,3 +2310,10 @@
 [2026-11-29 06:29:34] spend > 0 행: 169개
 [2026-11-29 06:29:34] [백필 모드] state 파일 갱신 생략
 [2026-11-29 06:29:34] 완료: 169행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-11-29_2026-11-29.csv
+[2026-11-29 06:59:58] [백필 모드] 수집 범위: 2026-11-29 ~ 2026-11-29
+[2026-11-29 06:59:58] 수집 범위: 2026-11-29 ~ 2026-11-29 (1일)
+[2026-11-29 07:00:06]    TikTok API 오류 code=51001: Service error: error_code=1701 log_id=202611291500028DFD5A4C05833BA2FF6B cds_key=THRIFT_INGRESS|ad.open.open_api_i18n:reporting:my:|ad.tt4b.statistics_rpc:open_api:my::|m_api_get_ad_stat_data|prod| ucid=937603 upstream request failed, latency=3721649us upstream=/opt/tiger/toutiao/var/service/ad.tt4b.statistics_rpc.mesh/rpc.ingress.sock -> 재시도
+[2026-11-29 07:00:24]   2026-11-29: 전체 950행 -> 빙과 191행
+[2026-11-29 07:00:24] spend > 0 행: 170개
+[2026-11-29 07:00:24] [백필 모드] state 파일 갱신 생략
+[2026-11-29 07:00:24] 완료: 170행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-11-29_2026-11-29.csv
