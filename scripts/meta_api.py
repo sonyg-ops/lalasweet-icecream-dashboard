@@ -378,6 +378,15 @@ def is_bingwa(campaign_name: str, ad_name: str) -> bool:
     return False
 
 before_bingwa = len(out)
+# 진단용: 인지 계정에서 빙과 필터에 걸려 빠진 캠페인을 광고비 순으로 로그에 남긴다.
+# (인지 계정은 빙과 전용에 가까워, 여기서 큰 금액이 빠지면 키워드/코드 누락을 의심)
+_dropped = {}
+for r in out:
+    if r.get("광고목적") == "인지" and not is_bingwa(r.get("campaign_name"), r.get("ad_name")):
+        _k = r.get("campaign_name") or "(빈 캠페인명)"
+        _dropped[_k] = _dropped.get(_k, 0.0) + float(r.get("spend") or 0)
+for _k, _v in sorted(_dropped.items(), key=lambda kv: -kv[1])[:15]:
+    log(f"  [인지 제외] {_k}  광고비 {_v:,.0f}")
 out = [r for r in out if is_bingwa(r.get("campaign_name"), r.get("ad_name"))]
 log(f"빙과 필터: 전체 {before_bingwa}행 -> 빙과 {len(out)}행")
 
