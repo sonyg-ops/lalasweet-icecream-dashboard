@@ -341,6 +341,7 @@ BINGWA_CAMPAIGN_KW = [
     "빙과", "파인트", "스틱바", "얼리썸머", "패밀리세일",
     "듬뿍바", "딸기축제", "망요바", "모나카", "미니생초코", "쫀득바",
     "초코페스티벌", "멜론바", "젤라또", "요거트바", "복요파", "블요바", "제로바",
+    "크런치봉봉", "크봉", "미니컵", "찹쌀떡",   # 2026-12 신제품
 ]
 BINGWA_AD_CODES = [
     "BA망", "CO바", "P혼", "ZB귤", "ZB파", "제로바",
@@ -351,6 +352,9 @@ BINGWA_AD_CODES = [
 # 목록은 streamlit_app.py 의 PRODUCT_GROUPS["파인트"] 와 동일하게 유지.
 BINGWA_PRODUCT_CODES = [
     "P혼", "P망", "P요", "P복", "P바", "P초", "P말", "P오", "P우", "P치", "P애", "P고", "P바치",
+    # 2026-12 신제품 코드 (streamlit_app.py PRODUCT_GROUPS 와 맞춤)
+    "P골", "PT초떡", "PT셋", "PT바치케", "BB초", "BB바", "BB혼", "BB말", "CB바",
+    "MP바", "MP셋", "MP초", "MP요딸", "CH바", "JD사", "JD셋",
 ]
 
 def _product_code(ad_name: str) -> str:
