@@ -2836,3 +2836,8 @@
 [2026-12-24 02:20:08] spend > 0 행: 109개
 [2026-12-24 02:20:08] 마지막 성공 날짜 갱신: 2026-12-23
 [2026-12-24 02:20:08] 완료: 109행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-12-23_2026-12-23.csv
+[2026-12-25 02:15:04] 수집 범위: 2026-12-24 ~ 2026-12-24 (1일)
+[2026-12-25 02:15:24]   2026-12-24: 전체 1896행 -> 빙과 193행
+[2026-12-25 02:15:24] spend > 0 행: 88개
+[2026-12-25 02:15:24] 마지막 성공 날짜 갱신: 2026-12-24
+[2026-12-25 02:15:24] 완료: 88행 -> /home/runner/work/lalasweet-icecream-dashboard/lalasweet-icecream-dashboard/data/tiktok_raw_2026-12-24_2026-12-24.csv
