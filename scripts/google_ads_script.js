@@ -34,57 +34,118 @@ function main() {
   var dates = datesToCollect();          // ['2026-07-20', ...]
   var out = [];
   var newDates = {};
+  dates.forEach(function (d) { newDates[d] = true; });   // 수집 대상 날짜는 (0행이어도) 시트에서 교체
 
   var ytLink = buildYoutubeLinkMap();    // 소재명 → 유튜브 watch 링크 (없으면 공란)
 
-  var ads = AdsApp.videoAds().get();     // 계정의 모든 영상 광고
-  var adList = [];
-  while (ads.hasNext()) { adList.push(ads.next()); }
+  // ── 1) 영상 광고 ──────────────────────────────────────────────
+  // 2026-12-31 수정: 예전엔 계정의 "모든" 영상 광고(제과 포함, 과거 광고까지)를 날짜마다 조회한 뒤
+  //   빙과만 골라서, 제과 광고가 늘어난 12월부터 30분 실행 제한에 걸려 시트에 못 쓰고 멈췄다.
+  //   → 수집 기간에 노출된 광고만 가져오고, 빙과인지 "먼저" 판별한 뒤 빙과 광고만 날짜별 조회한다.
+  var from = dates[0].replace(/-/g, ''), to = dates[dates.length - 1].replace(/-/g, '');
+  var it;
+  try {
+    it = AdsApp.videoAds().forDateRange(from, to).withCondition('metrics.impressions > 0').get();
+  } catch (e) {
+    Logger.log('기간 필터 실패 → 전체 영상 광고 조회: ' + e);
+    it = AdsApp.videoAds().get();
+  }
+  var adList = [], agCache = {};
+  while (it.hasNext()) {
+    var ad = it.next();
+    var adName = ad.getName() || '';
+    var adGroup = '', campaign = '';
+    try {
+      var ag = ad.getVideoAdGroup();
+      var agId = String(ag.getId());
+      if (!agCache[agId]) agCache[agId] = { name: ag.getName(), campaign: ag.getVideoCampaign().getName() };
+      adGroup = agCache[agId].name; campaign = agCache[agId].campaign;
+    } catch (e) {
+      try { campaign = ad.getVideoCampaign().getName(); } catch (e2) {}
+    }
+    if (!isBingwa(campaign, adName)) continue;      // 빙과 소재만 남긴다 (제과·팝콘 등 제외)
+    adList.push({ ad: ad, name: adName, adGroup: adGroup, campaign: campaign });
+  }
+  Logger.log('빙과 영상 광고: ' + adList.length + '개');
 
   for (var di = 0; di < dates.length; di++) {
     var ymd = dates[di];                 // '2026-07-20'
     var c = ymd.replace(/-/g, '');       // '20260720' (getStatsFor 형식)
 
     for (var ai = 0; ai < adList.length; ai++) {
-      var ad = adList[ai];
-      var st = ad.getStatsFor(c, c);
+      var x = adList[ai];
+      var st = x.ad.getStatsFor(c, c);
       var imps = Number(st.getImpressions() || 0);
       if (imps <= 0) continue;           // 그날 노출 없는 소재는 건너뜀
-
-      var adName = ad.getName() || '';
-      var adGroup = '', campaign = '';
-      try {
-        var ag = ad.getVideoAdGroup();
-        adGroup  = ag.getName();
-        campaign = ag.getVideoCampaign().getName();
-      } catch (e) {
-        try { campaign = ad.getVideoCampaign().getName(); } catch (e2) {}
-      }
-
-      // 빙과 소재만 남긴다 (제과·팝콘 등 제외)
-      if (!isBingwa(campaign, adName)) continue;
 
       var clks  = Number(st.getClicks() || 0);
       var spend = Number(st.getCost() || 0);    // 계정 통화(KRW) 그대로
       var views = Number(st.getViews() || 0);
+      var purpose = purposeOf(x.campaign);
+      var convs = 0;
+      if (purpose === '전환') { try { convs = Number(st.getConversions() || 0); } catch (e) {} }
 
-      // build_rd.py 와 동일 계산 (유튜브=인지: 전환수·CPA 공란, ThruPlay=조회수, 결과당비용=광고비÷조회수)
+      // build_rd.py 와 동일 계산 (인지: 전환수·CPA 공란, ThruPlay=조회수, 결과당비용=광고비÷조회수)
       var ctr        = imps > 0 ? Math.round(clks / imps * 100 * 10000) / 10000 : 0;
       var cpc        = clks > 0 ? Math.round(spend / clks) : 0;
-      var resultCost = views > 0 ? Math.round(spend / views) : 0;
-      var parsed     = parseAdName(adName);      // 소재명 파싱 17컬럼
+      var resultCost = (purpose === '인지' && views > 0) ? Math.round(spend / views) : '';
+      var cpa        = (purpose === '전환') ? (convs > 0 ? Math.round(spend / convs) : 0) : '';
+      var parsed     = parseAdName(x.name);      // 소재명 파싱 17컬럼
 
-      newDates[ymd] = true;
       out.push(
-        [ymd, 'YouTube', '인지', campaign, adGroup, adName]
+        [ymd, 'YouTube', purpose, x.campaign, x.adGroup, x.name]
           .concat(parsed)
-          .concat([imps, clks, ctr, spend, cpc, 0, '', views, resultCost, ytLink[adName] || ''])
+          .concat([imps, clks, ctr, spend, cpc, convs, cpa, views, resultCost, ytLink[x.name] || ''])
       );
     }
   }
 
+  // ── 2) 실적 최대화(Performance Max) 캠페인 ─────────────────────
+  // 영상 광고 목록(videoAds)에 안 잡히는 유형 → 캠페인×날짜 단위 리포트로 수집 (소재 구분 없음).
+  out = out.concat(collectPmax(dates[0], dates[dates.length - 1]));
+
   writeToSheet(out, newDates);
   Logger.log('수집 완료: ' + out.length + '행 (' + dates.length + '일)');
+}
+
+// 캠페인명에 '전환'이 있으면 전환광고, 아니면 인지광고
+function purposeOf(campaign) {
+  return (campaign || '').indexOf('전환') !== -1 ? '전환' : '인지';
+}
+
+function collectPmax(start, end) {
+  var rows = [];
+  try {
+    var q = AdsApp.search(
+      "SELECT segments.date, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, " +
+      "metrics.conversions FROM campaign " +
+      "WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX' " +
+      "AND segments.date BETWEEN '" + start + "' AND '" + end + "'");
+    while (q.hasNext()) {
+      var r = q.next();
+      var name = r.campaign.name || '';
+      if (!isBingwa(name, '')) continue;
+      var imps = Number(r.metrics.impressions || 0);
+      if (imps <= 0) continue;
+      var clks = Number(r.metrics.clicks || 0);
+      var spend = Math.round(Number(r.metrics.costMicros || 0) / 1e6);
+      var convs = Math.round(Number(r.metrics.conversions || 0) * 100) / 100;
+      var views = 0;                    // 실적최대화는 조회수 지표 없음
+      var purpose = purposeOf(name);
+      var ctr = imps > 0 ? Math.round(clks / imps * 100 * 10000) / 10000 : 0;
+      var cpc = clks > 0 ? Math.round(spend / clks) : 0;
+      var cpa = purpose === '전환' ? (convs > 0 ? Math.round(spend / convs) : 0) : '';
+      var resultCost = (purpose === '인지' && views > 0) ? Math.round(spend / views) : '';
+      // 소재명 자리에 캠페인명을 넣어 대시보드 소재별 표에서도 한 줄로 보이게 함
+      rows.push([r.segments.date, 'YouTube', purpose, name, '(실적최대화)', name]
+        .concat(parseAdName(''))
+        .concat([imps, clks, ctr, spend, cpc, convs, cpa, views, resultCost, '']));
+    }
+    Logger.log('실적최대화 캠페인: ' + rows.length + '행');
+  } catch (e) {
+    Logger.log('실적최대화 수집 실패(영상 광고 수집은 정상 진행): ' + e);
+  }
+  return rows;
 }
 
 // ===== 소재명(ad name) → 유튜브 watch 링크 =====
@@ -230,7 +291,12 @@ function parseSpacedName(adName, r) {
 //   '쫀' 으로 둬서 쫀득바·복쫀바를 모두 잡는다. (사장님 규칙: 캠페인명에 '파인트'·'쫀')
 var BINGWA_CAMPAIGN_KW = ['빙과','파인트','스틱바','얼리썸머','패밀리세일','듬뿍바','딸기축제',
   '망요바','모나카','미니생초코','쫀','초코페스티벌','멜론바','젤라또','요거트바','복요파','블요바','제로바',
-  '크런치봉봉','크봉','미니컵','찹쌀떡'];   // 2026-12 신제품: 유튜브 캠페인명이 '[크런치봉봉] 인지광고_...' 형태라 추가
+  '크런치봉봉','크봉','미니컵','찹쌀떡',   // 2026-12 신제품: 유튜브 캠페인명이 '[크런치봉봉] 인지광고_...' 형태라 추가
+  '[초코바]','바치케'];                     // 2026-12-31 추가: '[초코바] 인지광고_...'(※'초코퐁당'=제과라 대괄호 포함), 바치케파인트
+// 키워드와 별개로 반드시 수집할 캠페인 (사장님 지정, 2026-12-31)
+var BINGWA_CAMPAIGNS = ['[크런치봉봉] 인지광고_조회_26.12_관심사타깃', '[미니컵] 인지광고_조회_26.12_관심사타깃_전체',
+  '[바치케파인트] 인지광고_조회_26.12_관심사타깃_전체', '[쫀득바] 전환광고_실적최대화_26.08_전체',
+  '[크런치봉봉] 인지광고_조회_26.12_관심사타깃 (남성)', '[초코바] 인지광고_조회_26.12_CPV목표'];
 var BINGWA_AD_CODES = ['BA망','CO바','P혼','ZB귤','ZB파','제로바','BA딸','BA옥','BA혼','JD망','JD멜','JD복','JD그사','MB바','M우','M팥'];   // JD=쫀득 계열(멜·망·복)
 var BINGWA_PRODUCT_CODES = ['P혼','P망','P요','P복','P바','P바치','P초','P말','P오','P우','P치','P애','P고',
   'P골','PT초떡','PT셋','PT바치케','BB초','BB바','BB혼','BB말','CB바','MP바','MP셋','MP초','MP요딸','CH바','JD사','JD셋'];   // 2026-12 신제품 코드
@@ -246,6 +312,7 @@ function containsAny(arr, s) {
 }
 function isBingwa(campaign, adName) {
   var c = campaign || '', a = adName || '';
+  if (BINGWA_CAMPAIGNS.indexOf(c.trim()) !== -1) return true;
   if (containsAny(BINGWA_CAMPAIGN_KW, c)) return true;
   if (containsAny(BINGWA_AD_CODES, a)) return true;
   if (BINGWA_PRODUCT_CODES.indexOf(productCode(a)) !== -1) return true;

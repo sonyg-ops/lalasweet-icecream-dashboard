@@ -217,8 +217,9 @@ def to_rd_rows(raw: pd.DataFrame, media: str) -> pd.DataFrame:
 
         # 광고목적: raw에 있으면 사용, 없으면(과거 데이터·틱톡 등) 전환으로 간주
         purpose = (str(row.get("광고목적", "")).strip() or "전환")
-        # 구글애즈(유튜브)는 전부 인지광고 → 소재명 표기가 흔들려도 인지로 고정
-        if media == "YouTube":
+        # 구글애즈(유튜브)는 기본 인지광고 → 소재명 표기가 흔들려도 인지로 고정.
+        # 단, 스크립트가 캠페인명 기준 '전환'으로 보낸 행(예: [쫀득바] 전환광고_실적최대화)은 전환 유지 (2026-12-31)
+        if media == "YouTube" and purpose != "전환":
             purpose = "인지"
 
         spend    = float(row.get("spend", 0) or 0)
